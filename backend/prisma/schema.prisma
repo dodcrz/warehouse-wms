@@ -1,0 +1,259 @@
+// This is your Prisma schema file
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// User Management
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      UserRole @default(STAFF)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  stockMovements StockMovement[]
+  orders         Order[]
+  activityLogs   ActivityLog[]
+
+  @@map("users")
+}
+
+enum UserRole {
+  ADMIN
+  MANAGER
+  STAFF
+  VIEWER
+}
+
+// Product Catalog
+model Product {
+  id             String   @id @default(uuid())
+  sku            String   @unique
+  name           String
+  description    String?
+  category       String
+  barcode        String?  @unique
+  unitPrice      Decimal  @default(0) @db.Decimal(10, 2)
+  costPrice      Decimal  @default(0) @db.Decimal(10, 2)
+  reorderPoint   Int      @default(10)
+  reorderQuantity Int     @default(50)
+  imageUrl       String?
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relations
+  inventoryItems InventoryItem[]
+  orderItems     OrderItem[]
+  stockMovements StockMovement[]
+
+  @@map("products")
+}
+
+// Inventory Management
+model InventoryItem {
+  id          String    @id @default(uuid())
+  productId   String
+  locationId  String
+  quantity    Int       @default(0)
+  batchNumber String?
+  serialNumber String?  @unique
+  expiryDate  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Relations
+  product  Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  location Location @relation(fields: [locationId], references: [id])
+
+  @@unique([productId, locationId, batchNumber])
+  @@map("inventory_items")
+}
+
+// Warehouse Locations
+model Location {
+  id             String  @id @default(uuid())
+  name           String  @unique
+  type           LocationType
+  aisle          String?
+  rack           String?
+  shelf          String?
+  bin            String?
+  capacity       Int?
+  currentLoad    Int     @default(0)
+  isActive       Boolean @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relations
+  inventoryItems     InventoryItem[]
+  movementsFrom      StockMovement[] @relation("FromLocation")
+  movementsTo        StockMovement[] @relation("ToLocation")
+
+  @@map("locations")
+}
+
+enum LocationType {
+  RECEIVING
+  STORAGE
+  PICKING
+  PACKING
+  SHIPPING
+  QUARANTINE
+}
+
+// Order Management
+model Order {
+  id              String      @id @default(uuid())
+  orderNumber     String      @unique
+  type            OrderType
+  status          OrderStatus @default(PENDING)
+  customerId      String?
+  customerName    String?
+  customerEmail   String?
+  customerPhone   String?
+  shippingAddress String?
+  totalAmount     Decimal     @default(0) @db.Decimal(10, 2)
+  notes           String?
+  userId          String
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  completedAt     DateTime?
+
+  // Relations
+  user       User        @relation(fields: [userId], references: [id])
+  orderItems OrderItem[]
+
+  @@map("orders")
+}
+
+enum OrderType {
+  INBOUND   // Receiving goods
+  OUTBOUND  // Shipping goods
+  TRANSFER  // Internal transfer
+  RETURN    // Customer return
+}
+
+enum OrderStatus {
+  PENDING
+  PROCESSING
+  PICKED
+  PACKED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  ON_HOLD
+}
+
+// Order Line Items
+model OrderItem {
+  id        String   @id @default(uuid())
+  orderId   String
+  productId String
+  quantity  Int
+  unitPrice Decimal  @db.Decimal(10, 2)
+  totalPrice Decimal @db.Decimal(10, 2)
+  notes     String?
+  createdAt DateTime @default(now())
+
+  // Relations
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+
+  @@map("order_items")
+}
+
+// Stock Movement Tracking
+model StockMovement {
+  id             String         @id @default(uuid())
+  productId      String
+  type           MovementType
+  quantity       Int
+  fromLocationId String?
+  toLocationId   String?
+  referenceType  String?        // e.g., "ORDER", "ADJUSTMENT", "TRANSFER"
+  referenceId    String?
+  userId         String
+  notes          String?
+  timestamp      DateTime       @default(now())
+
+  // Relations
+  product      Product   @relation(fields: [productId], references: [id])
+  fromLocation Location? @relation("FromLocation", fields: [fromLocationId], references: [id])
+  toLocation   Location? @relation("ToLocation", fields: [toLocationId], references: [id])
+  user         User      @relation(fields: [userId], references: [id])
+
+  @@map("stock_movements")
+}
+
+enum MovementType {
+  RECEIVE      // Goods received
+  SHIP         // Goods shipped out
+  TRANSFER     // Internal transfer
+  ADJUSTMENT   // Stock adjustment
+  RETURN       // Return to stock
+  DAMAGE       // Damaged goods
+  LOST         // Lost inventory
+}
+
+// Activity Logs for Audit Trail
+model ActivityLog {
+  id          String   @id @default(uuid())
+  userId      String
+  action      String   // e.g., "CREATE_ORDER", "UPDATE_INVENTORY"
+  entityType  String   // e.g., "ORDER", "PRODUCT"
+  entityId    String
+  description String
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime @default(now())
+
+  // Relations
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("activity_logs")
+}
+
+// Supplier Management (Optional - for future)
+model Supplier {
+  id           String   @id @default(uuid())
+  name         String
+  contactName  String?
+  email        String?  @unique
+  phone        String?
+  address      String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("suppliers")
+}
+
+// Stock Alerts
+model StockAlert {
+  id         String      @id @default(uuid())
+  productId  String
+  type       AlertType
+  threshold  Int
+  isActive   Boolean     @default(true)
+  lastSentAt DateTime?
+  createdAt  DateTime    @default(now())
+
+  @@map("stock_alerts")
+}
+
+enum AlertType {
+  LOW_STOCK
+  OUT_OF_STOCK
+  EXPIRING_SOON
+  OVERSTOCK
+}
