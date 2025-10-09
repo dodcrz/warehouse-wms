@@ -8,6 +8,7 @@ import authRoutes from './routes/auth.routes';
 import productRoutes from './routes/product.routes';
 import locationRoutes from './routes/location.routes';
 import inventoryRoutes from './routes/inventory.routes';
+import orderRoutes from './routes/order.routes';
 
 // Load environment variables
 dotenv.config();
@@ -50,6 +51,7 @@ app.use('/api/auth', authRoutes);           // Authentication routes
 app.use('/api/products', productRoutes);     // Product management routes
 app.use('/api/locations', locationRoutes);   // Location management routes
 app.use('/api/inventory', inventoryRoutes);  // Inventory tracking routes
+app.use('/api/orders', orderRoutes); //Order Management Routes
 
 // API root endpoint
 app.get('/api', (req: Request, res: Response) => {
