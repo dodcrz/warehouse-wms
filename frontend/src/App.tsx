@@ -8,6 +8,7 @@ import { InventoryPage } from './pages/InventoryPage';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { MainLayout } from './components/layout/MainLayout';
 import { useAuthStore } from './store/authStore';
+import { OrdersPage } from './pages/OrdersPage';
 
 function App() {
   const { isAuthenticated } = useAuthStore();
@@ -77,10 +78,7 @@ function App() {
           element={
             <ProtectedRoute>
               <MainLayout>
-                <div className="p-6">
-                  <h1 className="text-3xl font-bold">Orders</h1>
-                  <p className="text-gray-600 mt-2">Coming soon...</p>
-                </div>
+                <OrdersPage />
               </MainLayout>
             </ProtectedRoute>
           }
@@ -113,7 +111,18 @@ function App() {
             </ProtectedRoute>
           }
         />
-        
+
+        <Route
+          path="/orders"
+          element={
+            <ProtectedRoute>
+              <MainLayout>
+                <OrdersPage />
+              </MainLayout>
+            </ProtectedRoute>
+          }
+        />
+
         {/* Default Route */}
         <Route 
           path="/" 
