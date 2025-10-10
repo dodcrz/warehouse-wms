@@ -29,7 +29,7 @@ export const Sidebar = () => {
     { icon: Package, label: 'Products', path: '/products' },
     { icon: MapPin, label: 'Locations', path: '/locations' },
     { icon: Boxes, label: 'Inventory', path: '/inventory' },
-    { icon: ShoppingCart, label: 'Orders', path: '/orders', badge: 'Soon' },
+    { icon: ShoppingCart, label: 'Orders', path: '/orders' },
     { icon: BarChart3, label: 'Reports', path: '/reports', badge: 'Soon' },
   ];
 
